@@ -1,0 +1,54 @@
+/* SalesLens Enterprise Clean Theme */
+:root {
+  --bs-primary: #0d6efd;
+  --bs-primary-rgb: 13, 110, 253;
+  --bs-body-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--bs-body-font-family);
+  background-color: #f8f9fa;
+  color: #212529;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Stat Cards */
+.stat-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Sidebar Navigation */
+.sidebar .hover-bg:hover {
+  background-color: #f1f3f5;
+  color: #0d6efd !important;
+}
+
+.tracking-wide {
+  letter-spacing: 0.05em;
+}
+
+.tracking-wider {
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+}
+
+/* Mobile Sidebar */
+@media (max-width: 991.98px) {
+  .sidebar {
+    position: fixed;
+    top: 57px;
+    bottom: 0;
+    left: -260px;
+    z-index: 1045;
+  }
+
+  .sidebar.show {
+    left: 0;
+  }
+}

@@ -1,20 +1,30 @@
 """
 SalesLens Database Utilities
-Provides parameterized execution helpers and isolates database logic from REST controllers.
-Prevents SQL injection by enforcing parameterized query execution.
+Provides parameterized execution helpers and isolates database logic
+from REST controllers.
 """
 
 from contextlib import contextmanager
+from flask import current_app, has_app_context
 from .connection import get_db_connection
 
 
 @contextmanager
 def db_cursor():
     """
-    Context manager yielding a MySQL dictionary cursor.
-    Ensures connections are properly committed and closed.
+    Yield a MySQL dictionary cursor.
+    Uses the active Flask app's database configuration when available.
     """
-    conn = get_db_connection(include_database=True)
+    if has_app_context():
+        db_name = current_app.config.get("DB_NAME", "saleslens_db")
+    else:
+        db_name = None
+
+    conn = get_db_connection(
+        include_database=True,
+        database_name=db_name,
+    )
+
     try:
         with conn.cursor() as cursor:
             yield cursor
@@ -27,35 +37,21 @@ def db_cursor():
 
 
 def execute_query(sql, params=None):
-    """
-    Executes a parameterized SQL query and returns all matching rows as dictionaries.
-
-    :param sql: SQL query string with %s parameter placeholders.
-    :param params: Tuple or list of parameters.
-    :return: List[Dict[str, Any]]
-    """
+    """Execute a parameterized query and return all matching rows."""
     with db_cursor() as cursor:
         cursor.execute(sql, params or ())
         return cursor.fetchall()
 
 
 def execute_one(sql, params=None):
-    """
-    Executes a parameterized SQL query and returns a single matching row as a dictionary.
-
-    :param sql: SQL query string with %s parameter placeholders.
-    :param params: Tuple or list of parameters.
-    :return: Dict[str, Any] or None
-    """
+    """Execute a parameterized query and return one matching row."""
     with db_cursor() as cursor:
         cursor.execute(sql, params or ())
         return cursor.fetchone()
 
 
 def execute_count(sql, params=None):
-    """
-    Executes a COUNT query and returns the integer count.
-    """
+    """Execute a COUNT query and return the integer count."""
     with db_cursor() as cursor:
         cursor.execute(sql, params or ())
         row = cursor.fetchone()
@@ -65,14 +61,18 @@ def execute_count(sql, params=None):
 
 
 def check_db_health():
-    """
-    Pings the MySQL database and verifies basic connectivity.
-    Returns (status: bool, message: str, version: str)
-    """
+    """Return connection health, message, MySQL version and database name."""
     try:
         with db_cursor() as cursor:
-            cursor.execute("SELECT VERSION() AS version, DATABASE() AS current_db;")
+            cursor.execute(
+                "SELECT VERSION() AS version, DATABASE() AS current_db"
+            )
             row = cursor.fetchone()
-            return True, "Connected to MySQL successfully", row["version"], row["current_db"]
-    except Exception as e:
-        return False, str(e), None, None
+            return (
+                True,
+                "Connected to MySQL successfully",
+                row["version"],
+                row["current_db"],
+            )
+    except Exception as exc:
+        return False, str(exc), None, None

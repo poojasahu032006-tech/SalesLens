@@ -1,3 +1,4 @@
+
 """
 SalesLens Backend Application Configuration
 Loads settings securely from environment variables.
@@ -21,7 +22,13 @@ load_dotenv(dotenv_path=dotenv_path, override=True)
 
 class Config:
     """Base Configuration."""
+
     SECRET_KEY = os.getenv("SECRET_KEY", "saleslens-dev-secret-key-change-in-prod")
+
+    # JWT Authentication Configuration
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    JWT_ALGORITHM = "HS256"
+    JWT_EXPIRATION_HOURS = 2
 
     # Database
     DB_HOST = os.getenv("DB_HOST", "localhost")

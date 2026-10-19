@@ -1,6 +1,19 @@
+
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom';
+
 import AppLayout from './components/layout/AppLayout';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+
+import Login from './pages/Login';
+import Register from './pages/Register';
+
 import Dashboard from './pages/Dashboard';
 import SalesAnalytics from './pages/SalesAnalytics';
 import CustomerAnalytics from './pages/CustomerAnalytics';
@@ -11,9 +24,9 @@ import Products from './pages/Products';
 import Customers from './pages/Customers';
 import Orders from './pages/Orders';
 
-export default function App() {
+function DashboardLayout() {
   return (
-    <BrowserRouter>
+    <ProtectedRoute>
       <AppLayout>
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -28,6 +41,20 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppLayout>
+    </ProtectedRoute>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/*" element={<DashboardLayout />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

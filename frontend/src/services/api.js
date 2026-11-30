@@ -65,6 +65,9 @@ export const api = {
   // Products
   getProducts: (params = {}) => apiClient.get('/products', { params }),
   getProductById: (id) => apiClient.get(`/products/${id}`),
+  createProduct: (productData) => apiClient.post('/products', productData),
+  updateProduct: (id, productData) =>
+    apiClient.put(`/products/${id}`, productData),
   getTopSellingProducts: (limit = 5) =>
     apiClient.get(`/products/top-selling?limit=${limit}`),
   getCategories: () => apiClient.get('/categories'),

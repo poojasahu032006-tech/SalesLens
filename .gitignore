@@ -1,8 +1,9 @@
-# Environment variables & secrets (CRITICAL - Never commit credentials)
+
+# Environment variables & secrets (NEVER commit credentials)
 .env
-.env.local
-.env.*.local
+.env.*
 *.env
+!.env.example
 
 # Python
 __pycache__/
@@ -49,3 +50,15 @@ yarn-error.log*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local database files & backups
+*.sql
+*.sqlite
+*.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.bak

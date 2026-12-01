@@ -310,3 +310,34 @@ Developed as a full-stack Sales Intelligence \& Analytics portfolio project.
 
 
 
+## 📸 Project Screenshots
+
+### Executive Dashboard
+![Executive Dashboard](screenshots/dashboard.png)
+
+### Sales Analytics
+![Sales Analytics](screenshots/sales-analytics.png)
+
+### Customer Analytics
+![Customer Analytics](screenshots/customer-analytics.png)
+
+### Product Analytics
+![Product Analytics](screenshots/product-analytics.png)
+
+### Inventory Management
+![Inventory Management](screenshots/inventory.png)
+
+### Business Insights & Alerts
+![Business Insights](screenshots/business-insights.png)
+
+### Products Catalog
+![Products Catalog](screenshots/products-catalog.png)
+
+### Customers Directory
+![Customers Directory](screenshots/customers-directory.png)
+
+### Orders & Transactions
+![Orders & Transactions](screenshots/orders-transactions.png)
+
+### Orders Page
+![Orders Page](screenshots/orders-page.png)

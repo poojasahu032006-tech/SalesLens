@@ -339,5 +339,4 @@ Developed as a full-stack Sales Intelligence \& Analytics portfolio project.
 ### Orders & Transactions
 ![Orders & Transactions](screenshots/orders-transactions.png)
 
-### Orders Page
-![Orders Page](screenshots/orders-page.png)
+

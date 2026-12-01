@@ -25,7 +25,7 @@ load_dotenv(dotenv_path=dotenv_path, override=True)
 
 
 def get_db_config():
-    """Read MySQL connection settings from environment variables."""
+    """Read MySQL configuration from environment variables."""
     password = os.getenv("DB_PASSWORD")
 
     if password is None:
@@ -40,6 +40,7 @@ def get_db_config():
         "charset": "utf8mb4",
         "cursorclass": pymysql.cursors.DictCursor,
         "autocommit": True,
+        "ssl_ca": os.getenv("DB_SSL_CA") or None,
     }
 
 
@@ -47,10 +48,8 @@ def get_db_connection(include_database=True, database_name=None):
     """
     Establish a MySQL connection.
 
-    include_database=False connects to the MySQL server without selecting
-    a database, for example during database initialization.
-
-    database_name overrides the environment database name when provided.
+    include_database=False connects without selecting a database.
+    database_name overrides the environment database name.
     """
     config = get_db_config()
     default_database = config.pop("database")
@@ -59,30 +58,38 @@ def get_db_connection(include_database=True, database_name=None):
     )
 
     try:
-        return pymysql.connect(
-            host=config["host"],
-            port=config["port"],
-            user=config["user"],
-            password=config["password"],
-            database=selected_database if include_database else None,
-            charset=config["charset"],
-            cursorclass=config["cursorclass"],
-            autocommit=config["autocommit"],
-        )
+        connection_options = {
+            "host": config["host"],
+            "port": config["port"],
+            "user": config["user"],
+            "password": config["password"],
+            "database": selected_database if include_database else None,
+            "charset": config["charset"],
+            "cursorclass": config["cursorclass"],
+            "autocommit": config["autocommit"],
+        }
+
+        if config["ssl_ca"]:
+            connection_options["ssl"] = {
+                "ca": config["ssl_ca"],
+                "check_hostname": True,
+            }
+
+        return pymysql.connect(**connection_options)
 
     except pymysql.err.OperationalError as exc:
         error_code = exc.args[0] if exc.args else None
 
         if error_code == 1045:
             print(
-                "\n[DB ERROR] MySQL access denied. "
+                f"\n[DB ERROR] MySQL access denied. "
                 f"Check DB_PASSWORD in {dotenv_path}\n",
                 file=sys.stderr,
             )
         elif error_code == 2003:
             print(
                 "\n[DB ERROR] Cannot connect to MySQL. "
-                "Check that the MySQL service is running.\n",
+                "Check the database host, port and network connection.\n",
                 file=sys.stderr,
             )
 

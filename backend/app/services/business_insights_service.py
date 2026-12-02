@@ -1,3 +1,4 @@
+
 """
 Dynamic Business Insights & Automated Alerts Evaluation Service
 Scans live database data to generate real-time alerts and actionable executive recommendations:
@@ -7,19 +8,25 @@ Scans live database data to generate real-time alerts and actionable executive r
 4. High-Value customer retention alerts
 """
 
-from datetime import datetime, timedelta
-import pandas as pd
-from ..database.db_utils import execute_query
+from ..database.db_utils import db_cursor, execute_query
 from .sales_trend_service import compute_sales_trends
 from .rfm_service import compute_rfm_segmentation
 
 
 def generate_business_insights():
     """
-    Evaluates real-time business conditions and returns dynamic alerts + strategic recommendations.
-
-    :return: dict with system alerts, executive health score, and actionable priorities.
+    Generates business insights using one shared database connection.
     """
+    with db_cursor() as cursor:
+        return _generate_business_insights(cursor)
+
+
+def _generate_business_insights(cursor):
+    """
+    Evaluates real-time business conditions and returns dynamic alerts
+    and strategic recommendations using the supplied database cursor.
+    """
+
     dynamic_alerts = []
     recommendations = []
 
@@ -40,10 +47,12 @@ def generate_business_insights():
         WHERE i.stock_quantity <= i.reorder_level
         ORDER BY i.stock_quantity ASC;
     """
-    low_stock_items = execute_query(inv_sql)
+
+    low_stock_items = execute_query(inv_sql, cursor=cursor)
 
     for item in low_stock_items:
         severity = "CRITICAL" if item["stock_quantity"] < 5 else "WARNING"
+
         dynamic_alerts.append({
             "type": "LOW_STOCK",
             "severity": severity,
@@ -54,7 +63,11 @@ def generate_business_insights():
         })
 
     if low_stock_items:
-        critical_count = sum(1 for item in low_stock_items if item["stock_quantity"] < 5)
+        critical_count = sum(
+            1 for item in low_stock_items
+            if item["stock_quantity"] < 5
+        )
+
         recommendations.append({
             "category": "INVENTORY",
             "priority": "HIGH" if critical_count > 0 else "MEDIUM",
@@ -65,7 +78,8 @@ def generate_business_insights():
     # -------------------------------------------------------------------------
     # 2. Sales Trend & Velocity Alerts
     # -------------------------------------------------------------------------
-    trend_data = compute_sales_trends(days=60)
+    trend_data = compute_sales_trends(days=60, cursor=cursor)
+
     velocity = trend_data.get("velocity", {})
     wow_growth = velocity.get("wow_growth_pct", 0.0)
 
@@ -78,12 +92,14 @@ def generate_business_insights():
             "entity": "sales",
             "entity_id": None,
         })
+
         recommendations.append({
             "category": "MARKETING",
             "priority": "HIGH",
             "headline": "Reactivate Regional Demand",
             "detail": "Week-over-week sales have decelerated. Consider promotional bundling or targeted email pushes in top metropolitan markets.",
         })
+
     elif wow_growth >= 15.0:
         dynamic_alerts.append({
             "type": "SALES_SURGE",
@@ -97,7 +113,8 @@ def generate_business_insights():
     # -------------------------------------------------------------------------
     # 3. Customer Churn & High-Value Retention Alerts
     # -------------------------------------------------------------------------
-    rfm_data = compute_rfm_segmentation()
+    rfm_data = compute_rfm_segmentation(cursor=cursor)
+
     customers_list = rfm_data.get("customers", [])
 
     at_risk_count = 0
@@ -106,11 +123,13 @@ def generate_business_insights():
     for c in customers_list:
         if c.get("segment") == "At Risk Customer":
             at_risk_count += 1
+
             if c.get("monetary", 0) >= 500:
                 high_value_at_risk.append(c)
 
     if high_value_at_risk:
         top_dormant = high_value_at_risk[0]
+
         dynamic_alerts.append({
             "type": "CUSTOMER_CHURN_RISK",
             "severity": "WARNING",
@@ -119,11 +138,12 @@ def generate_business_insights():
             "entity": "customers",
             "entity_id": top_dormant.get("customer_id"),
         })
+
         recommendations.append({
             "category": "RETENTION",
             "priority": "MEDIUM",
             "headline": f"Win-Back Campaign for {len(high_value_at_risk)} At-Risk Spenders",
-            "detail": f"Launch a personalized incentive campaign offering an exclusive 10% loyalty discount to customers who haven't ordered recently.",
+            "detail": "Launch a personalized incentive campaign offering an exclusive 10% loyalty discount to customers who haven't ordered recently.",
         })
 
     # -------------------------------------------------------------------------
@@ -145,7 +165,8 @@ def generate_business_insights():
         ORDER BY margin_pct ASC
         LIMIT 3;
     """
-    low_margin_items = execute_query(margin_sql)
+
+    low_margin_items = execute_query(margin_sql, cursor=cursor)
 
     for item in low_margin_items:
         dynamic_alerts.append({
@@ -169,19 +190,25 @@ def generate_business_insights():
     # 5. Business Health Score (0 - 100)
     # -------------------------------------------------------------------------
     health_score = 85
-    # Penalize for critical low stock
+
     health_score -= min(15, len(low_stock_items) * 3)
-    # Penalize if sales decelerating
+
     if wow_growth <= -10:
         health_score -= 10
     elif wow_growth >= 10:
         health_score += 5
-    # Cap between 10 and 100
+
     health_score = max(10, min(100, health_score))
 
     return {
         "business_health_score": health_score,
-        "health_status": "EXCELLENT" if health_score >= 85 else ("GOOD" if health_score >= 70 else "ATTENTION_NEEDED"),
+        "health_status": (
+            "EXCELLENT" if health_score >= 85
+            else (
+                "GOOD" if health_score >= 70
+                else "ATTENTION_NEEDED"
+            )
+        ),
         "alerts_count": len(dynamic_alerts),
         "alerts": dynamic_alerts,
         "recommendations": recommendations,

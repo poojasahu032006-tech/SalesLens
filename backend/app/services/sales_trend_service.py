@@ -1,3 +1,4 @@
+
 """
 Sales Trend Analysis Service
 Computes daily and monthly sales trends, moving averages, sales velocity,
@@ -9,12 +10,14 @@ import pandas as pd
 from ..database.db_utils import execute_query
 
 
-def compute_sales_trends(days=180):
+def compute_sales_trends(days=180, cursor=None):
     """
     Computes time-series sales trends, moving averages, and growth velocity.
 
-    :param days: Number of historical days to inspect for daily trends (default 180)
-    :return: dict containing monthly trends, daily trends, velocity metrics, and highlights.
+    :param days: Number of historical days to inspect for daily trends.
+    :param cursor: Optional existing database cursor for connection reuse.
+    :return: Dictionary containing monthly trends, daily trends,
+             velocity metrics, and significant events.
     """
     sql = """
         SELECT
@@ -30,7 +33,9 @@ def compute_sales_trends(days=180):
         GROUP BY o.id, DATE(o.order_date), o.total_amount, o.discount_amount, o.subtotal
         ORDER BY order_date ASC;
     """
-    rows = execute_query(sql)
+
+    # Reuse the supplied cursor when available.
+    rows = execute_query(sql, cursor=cursor)
 
     if not rows:
         return {
@@ -57,12 +62,18 @@ def compute_sales_trends(days=180):
     min_date = daily_df["order_date"].min()
     max_date = daily_df["order_date"].max()
     full_idx = pd.date_range(start=min_date, end=max_date, freq="D")
-    daily_df = daily_df.set_index("order_date").reindex(full_idx, fill_value=0).reset_index()
+    daily_df = daily_df.set_index("order_date").reindex(
+        full_idx, fill_value=0
+    ).reset_index()
     daily_df.rename(columns={"index": "order_date"}, inplace=True)
 
-    # 7-day and 14-day Moving Averages for smoothing
-    daily_df["rolling_7d_revenue"] = daily_df["revenue"].rolling(window=7, min_periods=1).mean().round(2)
-    daily_df["rolling_7d_profit"] = daily_df["profit"].rolling(window=7, min_periods=1).mean().round(2)
+    # 7-day Moving Averages
+    daily_df["rolling_7d_revenue"] = (
+        daily_df["revenue"].rolling(window=7, min_periods=1).mean().round(2)
+    )
+    daily_df["rolling_7d_profit"] = (
+        daily_df["profit"].rolling(window=7, min_periods=1).mean().round(2)
+    )
 
     # 2. Monthly Trends & MoM Growth
     df["year_month"] = df["order_date"].dt.strftime("%Y-%m")
@@ -74,10 +85,13 @@ def compute_sales_trends(days=180):
 
     monthly_df["revenue"] = monthly_df["revenue"].round(2)
     monthly_df["profit"] = monthly_df["profit"].round(2)
-    monthly_df["avg_order_value"] = (monthly_df["revenue"] / monthly_df["order_count"]).round(2)
-    monthly_df["margin_pct"] = ((monthly_df["profit"] / monthly_df["revenue"]) * 100).round(1)
+    monthly_df["avg_order_value"] = (
+        monthly_df["revenue"] / monthly_df["order_count"]
+    ).round(2)
+    monthly_df["margin_pct"] = (
+        (monthly_df["profit"] / monthly_df["revenue"]) * 100
+    ).round(1)
 
-    # Month-over-Month Revenue Growth Percentage
     monthly_df["mom_revenue_growth_pct"] = (
         monthly_df["revenue"].pct_change() * 100
     ).fillna(0).round(1)
@@ -88,20 +102,40 @@ def compute_sales_trends(days=180):
     prior_7_start = trailing_7_start - timedelta(days=7)
     prior_7_end = trailing_7_start - timedelta(days=1)
 
-    t7_rev = daily_df[(daily_df["order_date"] >= trailing_7_start) & (daily_df["order_date"] <= cutoff_today)]["revenue"].sum()
-    p7_rev = daily_df[(daily_df["order_date"] >= prior_7_start) & (daily_df["order_date"] <= prior_7_end)]["revenue"].sum()
+    t7_rev = daily_df[
+        (daily_df["order_date"] >= trailing_7_start)
+        & (daily_df["order_date"] <= cutoff_today)
+    ]["revenue"].sum()
 
-    wow_growth_pct = round(((t7_rev - p7_rev) / p7_rev * 100), 1) if p7_rev > 0 else 0.0
+    p7_rev = daily_df[
+        (daily_df["order_date"] >= prior_7_start)
+        & (daily_df["order_date"] <= prior_7_end)
+    ]["revenue"].sum()
+
+    wow_growth_pct = (
+        round(((t7_rev - p7_rev) / p7_rev * 100), 1)
+        if p7_rev > 0 else 0.0
+    )
 
     # Trailing 30 Days vs Prior 30 Days
     trailing_30_start = cutoff_today - timedelta(days=29)
     prior_30_start = trailing_30_start - timedelta(days=30)
     prior_30_end = trailing_30_start - timedelta(days=1)
 
-    t30_rev = daily_df[(daily_df["order_date"] >= trailing_30_start) & (daily_df["order_date"] <= cutoff_today)]["revenue"].sum()
-    p30_rev = daily_df[(daily_df["order_date"] >= prior_30_start) & (daily_df["order_date"] <= prior_30_end)]["revenue"].sum()
+    t30_rev = daily_df[
+        (daily_df["order_date"] >= trailing_30_start)
+        & (daily_df["order_date"] <= cutoff_today)
+    ]["revenue"].sum()
 
-    mom_30d_growth_pct = round(((t30_rev - p30_rev) / p30_rev * 100), 1) if p30_rev > 0 else 0.0
+    p30_rev = daily_df[
+        (daily_df["order_date"] >= prior_30_start)
+        & (daily_df["order_date"] <= prior_30_end)
+    ]["revenue"].sum()
+
+    mom_30d_growth_pct = (
+        round(((t30_rev - p30_rev) / p30_rev * 100), 1)
+        if p30_rev > 0 else 0.0
+    )
 
     velocity = {
         "trailing_7d_revenue": round(float(t7_rev), 2),
@@ -110,7 +144,10 @@ def compute_sales_trends(days=180):
         "trailing_30d_revenue": round(float(t30_rev), 2),
         "prior_30d_revenue": round(float(p30_rev), 2),
         "mom_30d_growth_pct": mom_30d_growth_pct,
-        "velocity_status": "ACCELERATING" if wow_growth_pct >= 10 else ("DECELERATING" if wow_growth_pct <= -15 else "STABLE"),
+        "velocity_status": (
+            "ACCELERATING" if wow_growth_pct >= 10
+            else ("DECELERATING" if wow_growth_pct <= -15 else "STABLE")
+        ),
     }
 
     # 4. Significant Peak Days and Outliers
@@ -119,6 +156,7 @@ def compute_sales_trends(days=180):
         .sort_values(by="revenue", ascending=False)
         .head(3)
     )
+
     peak_days = [
         {
             "date": row["order_date"].strftime("%Y-%m-%d"),
@@ -128,9 +166,11 @@ def compute_sales_trends(days=180):
         for _, row in top_revenue_days.iterrows()
     ]
 
-    # Filter daily trends for requested window (e.g. last 90 or 180 days)
+    # Filter daily trends for requested window
     filtered_daily = daily_df.tail(days).copy()
-    filtered_daily["date_str"] = filtered_daily["order_date"].dt.strftime("%Y-%m-%d")
+    filtered_daily["date_str"] = (
+        filtered_daily["order_date"].dt.strftime("%Y-%m-%d")
+    )
 
     daily_records = [
         {

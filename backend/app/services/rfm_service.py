@@ -1,3 +1,4 @@
+
 """
 RFM Customer Segmentation Service
 Computes Recency, Frequency, Monetary metrics using Pandas
@@ -13,11 +14,13 @@ import pandas as pd
 from ..database.db_utils import execute_query
 
 
-def compute_rfm_segmentation():
+def compute_rfm_segmentation(cursor=None):
     """
     Computes RFM scores and rule-based segmentation across all customers.
 
-    :return: dict with segment breakdown, distribution metrics, and detailed customer records.
+    :param cursor: Optional existing database cursor for connection reuse.
+    :return: dict with segment breakdown, distribution metrics,
+             and detailed customer records.
     """
     # 1. Fetch transactional data from MySQL
     sql = """
@@ -34,7 +37,9 @@ def compute_rfm_segmentation():
         FROM customers c
         LEFT JOIN orders o ON c.id = o.customer_id AND o.status = 'COMPLETED';
     """
-    rows = execute_query(sql)
+
+    # Reuse the supplied cursor when available.
+    rows = execute_query(sql, cursor=cursor)
 
     if not rows:
         return {
@@ -55,7 +60,10 @@ def compute_rfm_segmentation():
     def calculate_customer_rfm(group):
         completed_orders = group.dropna(subset=["order_id"])
         frequency = len(completed_orders)
-        monetary = completed_orders["total_amount"].astype(float).sum() if frequency > 0 else 0.0
+        monetary = (
+            completed_orders["total_amount"].astype(float).sum()
+            if frequency > 0 else 0.0
+        )
 
         if frequency > 0:
             last_order = pd.to_datetime(completed_orders["order_date"]).max()
@@ -77,15 +85,28 @@ def compute_rfm_segmentation():
             "monetary": round(monetary, 2),
             "recency_days": recency_days,
             "days_since_first": days_since_first,
-            "last_order_date": last_order.isoformat() if last_order is not None else None,
-            "first_order_date": first_order.isoformat() if first_order is not None else None,
-            "avg_order_value": round(monetary / frequency, 2) if frequency > 0 else 0.0,
+            "last_order_date": (
+                last_order.isoformat() if last_order is not None else None
+            ),
+            "first_order_date": (
+                first_order.isoformat() if first_order is not None else None
+            ),
+            "avg_order_value": (
+                round(monetary / frequency, 2) if frequency > 0 else 0.0
+            ),
         })
 
-    rfm_df = df.groupby("customer_id", group_keys=False).apply(calculate_customer_rfm).reset_index()
+    rfm_df = (
+        df.groupby("customer_id", group_keys=False)
+        .apply(calculate_customer_rfm)
+        .reset_index()
+    )
 
     # 3. Determine Dynamic Cutoffs for Spend
-    monetary_75th = rfm_df["monetary"].quantile(0.75) if len(rfm_df) > 0 else 500.0
+    monetary_75th = (
+        rfm_df["monetary"].quantile(0.75)
+        if len(rfm_df) > 0 else 500.0
+    )
     high_value_threshold = max(monetary_75th, 800.0)
 
     # 4. Apply Explainable Segmentation Rules
@@ -98,26 +119,20 @@ def compute_rfm_segmentation():
         if freq == 0:
             return "Inactive / No Orders"
 
-        # Rule 1: High Value Customer (Top quartile spend or high purchase frequency)
         if spend >= high_value_threshold or freq >= 7:
-            # If high value but haven't ordered in over 120 days, flag as At Risk
             if recency > 120:
                 return "At Risk Customer"
             return "High Value Customer"
 
-        # Rule 2: At Risk Customer (Has previous orders, but last purchase was > 90 days ago)
         if recency > 90:
             return "At Risk Customer"
 
-        # Rule 3: New Customer (First purchase occurred within the last 45 days, 1-2 orders)
         if days_first <= 45 and freq <= 2:
             return "New Customer"
 
-        # Rule 4: Regular Customer (Repeated orders, purchased within 90 days)
         if freq >= 2 and recency <= 90:
             return "Regular Customer"
 
-        # Fallback for recent single-order customer
         if recency <= 60:
             return "New Customer"
 
@@ -133,11 +148,11 @@ def compute_rfm_segmentation():
     segment_summary = []
 
     segment_colors = {
-        "High Value Customer": "#10B981",  # Emerald
-        "Regular Customer": "#3B82F6",     # Blue
-        "New Customer": "#F59E0B",         # Amber
-        "At Risk Customer": "#EF4444",     # Red
-        "Inactive / No Orders": "#6B7280", # Gray
+        "High Value Customer": "#10B981",
+        "Regular Customer": "#3B82F6",
+        "New Customer": "#F59E0B",
+        "At Risk Customer": "#EF4444",
+        "Inactive / No Orders": "#6B7280",
     }
 
     segment_descriptions = {
@@ -151,8 +166,14 @@ def compute_rfm_segmentation():
     for seg_name, group in segment_group:
         count = len(group)
         seg_revenue = round(float(group["monetary"].sum()), 2)
-        rev_share = round((seg_revenue / total_monetary * 100), 1) if total_monetary > 0 else 0.0
-        cust_share = round((count / total_customers * 100), 1) if total_customers > 0 else 0.0
+        rev_share = (
+            round((seg_revenue / total_monetary * 100), 1)
+            if total_monetary > 0 else 0.0
+        )
+        cust_share = (
+            round((count / total_customers * 100), 1)
+            if total_customers > 0 else 0.0
+        )
 
         segment_summary.append({
             "segment": seg_name,
@@ -162,13 +183,24 @@ def compute_rfm_segmentation():
             "customer_percentage": cust_share,
             "total_revenue": seg_revenue,
             "revenue_percentage": rev_share,
-            "avg_order_value": round(float(group["avg_order_value"].mean()), 2) if count > 0 else 0.0,
-            "avg_recency_days": round(float(group["recency_days"].mean()), 1) if count > 0 else 0.0,
-            "avg_frequency": round(float(group["frequency"].mean()), 1) if count > 0 else 0.0,
+            "avg_order_value": (
+                round(float(group["avg_order_value"].mean()), 2)
+                if count > 0 else 0.0
+            ),
+            "avg_recency_days": (
+                round(float(group["recency_days"].mean()), 1)
+                if count > 0 else 0.0
+            ),
+            "avg_frequency": (
+                round(float(group["frequency"].mean()), 1)
+                if count > 0 else 0.0
+            ),
         })
 
-    # Sort summary by revenue descending
-    segment_summary.sort(key=lambda s: s["total_revenue"], reverse=True)
+    segment_summary.sort(
+        key=lambda s: s["total_revenue"],
+        reverse=True
+    )
 
     # Top customer list sorted by monetary spend
     top_customers = (

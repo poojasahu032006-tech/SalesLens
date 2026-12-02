@@ -1,3 +1,4 @@
+
 """
 SalesLens Database Utilities
 Provides parameterized execution helpers and isolates database logic
@@ -36,11 +37,20 @@ def db_cursor():
         conn.close()
 
 
-def execute_query(sql, params=None):
-    """Execute a parameterized query and return all matching rows."""
-    with db_cursor() as cursor:
+def execute_query(sql, params=None, cursor=None):
+    """
+    Execute a parameterized query and return all matching rows.
+
+    If an existing cursor is supplied, reuse its database connection.
+    Otherwise, create and close a connection automatically.
+    """
+    if cursor is not None:
         cursor.execute(sql, params or ())
         return cursor.fetchall()
+
+    with db_cursor() as active_cursor:
+        active_cursor.execute(sql, params or ())
+        return active_cursor.fetchall()
 
 
 def execute_one(sql, params=None):

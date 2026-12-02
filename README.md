@@ -1,316 +1,90 @@
-\# SalesLens — Sales Intelligence \& Consumer Analytics Platform
+# SalesLens — Sales Intelligence & Consumer Analytics Platform
 
+**A Full-Stack Business Intelligence Platform built with Python, Flask, React, and TiDB Cloud.**
 
+[Live Demo](https://saleslens-frontend.vercel.app/) · [GitHub Repository](https://github.com/poojasahu032006-tech/SalesLens) · [Backend API](https://saleslens-api.onrender.com)
 
-SalesLens is a full-stack business intelligence platform designed to help businesses monitor sales performance, manage inventory, understand customer behavior, and make data-driven business decisions.
+## Overview
 
+SalesLens is a full-stack business intelligence platform designed to help businesses monitor sales performance, manage inventory, understand customer behavior, and make data-driven decisions.
 
+It combines Python-based data analysis, REST APIs, customer segmentation, interactive visualizations, and automated business insights in one centralized dashboard.
 
-It brings sales analytics, product management, order tracking, customer insights, and business alerts together in a centralized dashboard.
+## Key Features
 
+- **Executive Dashboard:** Monitor revenue, orders, profit, customers, and business KPIs.
+- **Sales Analytics:** Analyze sales trends and business performance using interactive charts.
+- **Product Management:** Manage products, categories, pricing, and inventory.
+- **Inventory Monitoring:** Identify low-stock products and monitor stock levels.
+- **Order Management:** Track orders, payment methods, and fulfillment statuses.
+- **Customer Analytics:** Understand customer purchasing patterns and retention.
+- **RFM Segmentation:** Segment customers using Recency, Frequency, and Monetary analysis.
+- **Business Insights:** Generate actionable recommendations from business data.
+- **Automated Alerts:** Identify inventory issues, sales drops, and customer retention risks.
+- **Role-Based Access:** Support Admin, Manager, and Viewer roles.
+- **Authentication:** JWT-based authentication and protected API endpoints.
 
+## Technology Stack
 
-\## Features
+### Backend
+- Python
+- Flask
+- REST API
+- Pandas
+- PyMySQL
+- SQLAlchemy
+- JWT Authentication
 
+### Frontend
+- React
+- Vite
+- Bootstrap
+- Axios
+- Recharts
 
+### Database & Cloud
+- TiDB Cloud (MySQL-compatible database)
+- Render (Backend deployment)
+- Vercel (Frontend deployment)
 
-\- \*\*Sales Dashboard\*\* — Monitor revenue, orders, sales performance, and business KPIs.
-
-\- \*\*Sales Analytics\*\* — Analyze sales trends and business performance through interactive visualizations.
-
-\- \*\*Product Management\*\* — Manage products, pricing, categories, and inventory details.
-
-\- \*\*Inventory Monitoring\*\* — Track stock levels, low-stock products, and reorder thresholds.
-
-\- \*\*Orders \& Transactions\*\* — Manage orders, payment methods, fulfillment statuses, and transaction records.
-
-\- \*\*Customer Analytics\*\* — Analyze customer information, purchasing patterns, and retention.
-
-\- \*\*Business Insights \& Alerts\*\* — Identify low-stock items, unusual business patterns, and actionable opportunities.
-
-\- \*\*Role-Based Access Control\*\* — Access management for Admin, Manager, and Viewer roles.
-
-\- \*\*Authentication \& Security\*\* — JWT-based authentication and protected API endpoints.
-
-\- \*\*Interactive Data Visualization\*\* — Visualize business data using charts and analytics dashboards.
-
-
-
-\## Tech Stack
-
-
-
-\### Backend
-
-\- Python
-
-\- Flask
-
-\- REST API
-
-\- MySQL
-
-\- PyMySQL
-
-\- SQLAlchemy
-
-\- Pandas
-
-\- JWT Authentication
-
-
-
-\### Frontend
-
-\- React
-
-\- Vite
-
-\- Bootstrap
-
-\- Axios
-
-\- Recharts
-
-
-
-\### Database
-
-\- MySQL
-
-
-
-\## Project Structure
-
-
+## System Architecture
 
 ```text
-
-SalesLens/
-
-├── backend/
-
-│   ├── app/
-
-│   │   ├── api/
-
-│   │   ├── database/
-
-│   │   ├── services/
-
-│   │   └── utils/
-
-│   ├── tests/
-
-│   ├── requirements.txt
-
-│   ├── run.py
-
-│   └── run\_db\_setup.py
-
-├── frontend/
-
-├── .gitignore
-
-└── README.md
-
+              User
+               |
+               v
+       React + Vite Frontend
+             (Vercel)
+               |
+               v
+        Flask REST API
+            (Render)
+               |
+       +-------+--------+
+       |                |
+       v                v
+  Pandas Analytics   SQL Queries
+       |                |
+       +-------+--------+
+               |
+               v
+        TiDB Cloud
+      (MySQL Compatible)
 ```
 
-
-
-\## Getting Started
-
-
-
-\### Prerequisites
-
-
-
-\- Python
-
-\- Node.js and npm
-
-\- MySQL Server
-
-
-
-\### 1. Clone the Repository
-
-
-
-```bash
-
-git clone https://github.com/poojasahu032006-tech/SalesLens.git
-
-cd SalesLens
-
-```
-
-
-
-\### 2. Backend Setup
-
-
-
-Navigate to the backend directory:
-
-
-
-```bash
-
-cd backend
-
-```
-
-
-
-Create and activate a virtual environment:
-
-
-
-```bash
-
-python -m venv venv
-
-venv\\Scripts\\activate
-
-```
-
-
-
-Install dependencies:
-
-
-
-```bash
-
-pip install -r requirements.txt
-
-```
-
-
-
-Configure the database connection and environment variables according to the backend configuration.
-
-
-
-Start the backend server:
-
-
-
-```bash
-
-python run.py
-
-```
-
-
-
-Backend runs locally at:
-
-
-
-```text
-
-http://127.0.0.1:5000
-
-```
-
-
-
-\### 3. Frontend Setup
-
-
-
-Open another terminal and navigate to the frontend directory:
-
-
-
-```bash
-
-cd frontend
-
-```
-
-
-
-Install dependencies:
-
-
-
-```bash
-
-npm install
-
-```
-
-
-
-Start the frontend development server:
-
-
-
-```bash
-
-npm run dev
-
-```
-
-
-
-Open the local URL provided by Vite in your browser.
-
-
-
-\## Security
-
-
-
-\- JWT-based authentication.
-
-\- Protected API endpoints.
-
-\- Role-based access control.
-
-\- Environment-based configuration for sensitive credentials.
-
-\- Database credentials and secret keys should not be committed to GitHub.
-
-
-
-\## Project Objective
-
-
-
-SalesLens demonstrates how a full-stack application can combine backend development, database management, REST APIs, data analysis, and frontend visualization to support business decision-making.
-
-
-
-\## Future Improvements
-
-
-
-\- Cloud deployment and production optimization.
-
-\- Advanced sales forecasting.
-
-\- Improved customer segmentation.
-
-\- Additional business intelligence reports.
-
-\- Enhanced analytics and insights.
-
-
-
-\---
-
-
-
-Developed as a full-stack Sales Intelligence \& Analytics portfolio project.
-
-
-
-## 📸 Project Screenshots
+## Live Deployment
+
+| Component | Platform | Status |
+|---|---|---|
+| Frontend | Vercel | Live |
+| Backend API | Render | Live |
+| Database | TiDB Cloud | Connected |
+
+- **Frontend:** https://saleslens-frontend.vercel.app/
+- **Backend:** https://saleslens-api.onrender.com
+- **Health Check:** https://saleslens-api.onrender.com/api/health
+
+## Project Screenshots
 
 ### Executive Dashboard
 ![Executive Dashboard](screenshots/dashboard.png)
@@ -339,4 +113,120 @@ Developed as a full-stack Sales Intelligence \& Analytics portfolio project.
 ### Orders & Transactions
 ![Orders & Transactions](screenshots/orders-transactions.png)
 
+## Project Structure
 
+```text
+SalesLens/
+|
+|-- backend/
+|   |-- app/
+|   |   |-- api/
+|   |   |-- database/
+|   |   |-- services/
+|   |   |-- utils/
+|   |
+|   |-- tests/
+|   |-- requirements.txt
+|   |-- run.py
+|
+|-- frontend/
+|
+|-- screenshots/
+|
+|-- .gitignore
+|-- README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Python
+- Node.js and npm
+- MySQL-compatible database (MySQL or TiDB)
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/poojasahu032006-tech/SalesLens.git
+cd SalesLens
+```
+
+### 2. Backend Setup
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Configure the required database connection settings and application secrets using environment variables. Never commit actual credentials or secret keys.
+
+Start the backend:
+
+```powershell
+python run.py
+```
+
+Backend URL: `http://127.0.0.1:5000`
+
+### 3. Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL displayed by Vite.
+
+## Main API Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `/api/health` | API and database health |
+| `/api/analytics/summary` | Executive dashboard KPIs |
+| `/api/analytics/sales-trends` | Sales trend analysis |
+| `/api/analytics/rfm` | Customer segmentation |
+| `/api/analytics/business-insights` | Business insights and alerts |
+
+## Performance Optimization
+
+The backend analytics services use shared database cursors to reduce repeated database connection overhead.
+
+Optimized areas include:
+
+- Analytics summary queries
+- Sales trend calculations
+- RFM customer segmentation
+- Business insights generation
+- Database query execution
+
+The updated backend was deployed successfully and all five live API checks passed.
+
+## Security
+
+- JWT-based authentication
+- Protected API endpoints
+- Role-based access control
+- Environment-based configuration
+- Sensitive credentials excluded from source control
+
+## Future Scope
+
+- Advanced sales forecasting
+- More detailed business intelligence reports
+- Additional customer behavior analysis
+- Enhanced inventory prediction
+- Expanded analytics capabilities
+
+## Project Objective
+
+SalesLens demonstrates practical full-stack development by combining Python backend engineering, database management, REST API development, data analysis, and frontend visualization to solve real-world business intelligence problems.
+
+---
+
+**Developed as a Full-Stack Sales Intelligence & Analytics Portfolio Project.**
